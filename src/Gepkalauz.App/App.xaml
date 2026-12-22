@@ -1,0 +1,315 @@
+<!-- SPDX-FileCopyrightText: 2026 Gépkalauz contributors -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<Application x:Class="Gepkalauz.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+             xmlns:app="clr-namespace:Gepkalauz.App"
+             ShutdownMode="OnMainWindowClose">
+  <Application.Resources>
+    <ResourceDictionary>
+      <FontFamily x:Key="GkIconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+      <FontWeight x:Key="GkHeadingWeight">SemiBold</FontWeight>
+      <FontWeight x:Key="GkBodyWeight">Normal</FontWeight>
+      <!-- Sizes that follow the symbol size setting (Appearance.ApplyIconSize replaces them). -->
+      <sys:Double x:Key="GkSymbolSize">68</sys:Double>
+
+      <app:EqualsConverter x:Key="EqualsConv" />
+      <app:VisibleWhenConverter x:Key="VisibleWhen" />
+      <app:VisibleWhenConverter x:Key="HiddenWhen" Invert="True" />
+      <app:SectionGlyphConverter x:Key="SectionGlyph" />
+      <app:AllTrueConverter x:Key="AllTrue" />
+
+      <!-- Text -->
+      <Style x:Key="PageTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="30" />
+        <Setter Property="FontWeight" Value="{DynamicResource GkHeadingWeight}" />
+        <Setter Property="Foreground" Value="{DynamicResource GkTextBrush}" />
+        <Setter Property="Margin" Value="0,0,0,14" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+      </Style>
+      <Style x:Key="Heading" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="22" />
+        <Setter Property="FontWeight" Value="{DynamicResource GkHeadingWeight}" />
+        <Setter Property="Foreground" Value="{DynamicResource GkTextBrush}" />
+        <Setter Property="Margin" Value="0,20,0,10" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+      </Style>
+      <Style x:Key="Body" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="Foreground" Value="{DynamicResource GkTextBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="LineHeight" Value="26" />
+      </Style>
+      <Style x:Key="Subtle" TargetType="TextBlock" BasedOn="{StaticResource Body}">
+        <Setter Property="Foreground" Value="{DynamicResource GkSubtleTextBrush}" />
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="LineHeight" Value="23" />
+      </Style>
+      <Style x:Key="ErrorText" TargetType="TextBlock" BasedOn="{StaticResource Body}">
+        <Setter Property="Foreground" Value="{DynamicResource GkCriticalBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+      </Style>
+      <Style x:Key="Glyph" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource GkIconFont}" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+      </Style>
+
+      <!-- The big button: one per page, impossible to miss. -->
+      <Style x:Key="BigButton" TargetType="Button">
+        <Setter Property="FontSize" Value="22" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="MinHeight" Value="62" />
+        <Setter Property="MinWidth" Value="260" />
+        <Setter Property="Padding" Value="28,10" />
+        <Setter Property="Foreground" Value="{DynamicResource GkOnAccentBrush}" />
+        <Setter Property="Background" Value="{DynamicResource GkAccentBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Grid>
+                <Border x:Name="Back" Background="{TemplateBinding Background}" CornerRadius="12" />
+                <Border x:Name="Focus" CornerRadius="14" Margin="-5" BorderThickness="3" BorderBrush="{DynamicResource GkTextBrush}" Visibility="Collapsed" />
+                <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Back" Property="Background" Value="{DynamicResource GkAccentHoverBrush}" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                  <Setter TargetName="Back" Property="Opacity" Value="0.85" />
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                  <Setter TargetName="Focus" Property="Visibility" Value="Visible" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                  <Setter TargetName="Back" Property="Background" Value="{DynamicResource GkDisabledBrush}" />
+                  <Setter Property="Foreground" Value="{DynamicResource GkTextBrush}" />
+                  <Setter Property="Cursor" Value="Arrow" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- Secondary actions: outlined, still large. -->
+      <Style x:Key="SecondaryButton" TargetType="Button">
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="MinHeight" Value="52" />
+        <Setter Property="Padding" Value="18,6" />
+        <Setter Property="Margin" Value="0,0,10,10" />
+        <Setter Property="Foreground" Value="{DynamicResource GkTextBrush}" />
+        <Setter Property="Background" Value="{DynamicResource GkCardBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource GkBorderBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Border x:Name="Back" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="2" CornerRadius="10">
+                <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Back" Property="BorderBrush" Value="{DynamicResource GkAccentBrush}" />
+                  <Setter TargetName="Back" Property="Background" Value="{DynamicResource GkSelectedBrush}" />
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                  <Setter TargetName="Back" Property="BorderBrush" Value="{DynamicResource GkTextBrush}" />
+                  <Setter TargetName="Back" Property="BorderThickness" Value="4" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                  <Setter TargetName="Back" Property="Opacity" Value="0.4" />
+                  <Setter Property="Cursor" Value="Arrow" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- Buttons on the dark title bar. -->
+      <Style x:Key="HeaderButton" TargetType="Button">
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="MinHeight" Value="50" />
+        <Setter Property="Padding" Value="14,4" />
+        <Setter Property="Foreground" Value="{DynamicResource GkOnHeaderBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Border x:Name="Back" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="2" CornerRadius="10">
+                <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Back" Property="Background" Value="#33FFFFFF" />
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                  <Setter TargetName="Back" Property="BorderBrush" Value="{DynamicResource GkOnHeaderBrush}" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                  <Setter TargetName="Back" Property="Opacity" Value="0.4" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- A choice: a big radio button with its whole row clickable. -->
+      <Style x:Key="ChoiceRadio" TargetType="RadioButton">
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="Foreground" Value="{DynamicResource GkTextBrush}" />
+        <Setter Property="Margin" Value="0,0,0,8" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="RadioButton">
+              <Border x:Name="Back" Background="{DynamicResource GkCardBrush}" BorderBrush="{DynamicResource GkSoftBorderBrush}" BorderThickness="2" CornerRadius="10" Padding="14,10">
+                <DockPanel>
+                  <Grid Width="26" Height="26" Margin="0,0,14,0" VerticalAlignment="Center">
+                    <Ellipse x:Name="Ring" Stroke="{DynamicResource GkBorderBrush}" StrokeThickness="2.5" />
+                    <Ellipse x:Name="Dot" Fill="{DynamicResource GkAccentBrush}" Margin="6" Visibility="Collapsed" />
+                  </Grid>
+                  <ContentPresenter VerticalAlignment="Center" />
+                </DockPanel>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                  <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
+                  <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource GkAccentBrush}" />
+                  <Setter TargetName="Back" Property="BorderBrush" Value="{DynamicResource GkAccentBrush}" />
+                  <Setter TargetName="Back" Property="Background" Value="{DynamicResource GkSelectedBrush}" />
+                </Trigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Back" Property="BorderBrush" Value="{DynamicResource GkAccentBrush}" />
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                  <Setter TargetName="Back" Property="BorderBrush" Value="{DynamicResource GkTextBrush}" />
+                  <Setter TargetName="Back" Property="BorderThickness" Value="4" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                  <Setter TargetName="Back" Property="Opacity" Value="0.45" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- On/off: a big check box with its whole row clickable. -->
+      <Style x:Key="ChoiceCheck" TargetType="CheckBox">
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="Foreground" Value="{DynamicResource GkTextBrush}" />
+        <Setter Property="Margin" Value="0,0,0,8" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="CheckBox">
+              <Border x:Name="Back" Background="{DynamicResource GkCardBrush}" BorderBrush="{DynamicResource GkSoftBorderBrush}" BorderThickness="2" CornerRadius="10" Padding="14,10">
+                <DockPanel>
+                  <Border x:Name="Box" Width="28" Height="28" Margin="0,0,14,0" CornerRadius="6" BorderThickness="2.5" BorderBrush="{DynamicResource GkBorderBrush}" VerticalAlignment="Center">
+                    <TextBlock x:Name="Mark" Style="{StaticResource Glyph}" Text="&#xE73E;" FontSize="18" Foreground="{DynamicResource GkOnAccentBrush}"
+                               HorizontalAlignment="Center" Visibility="Collapsed" />
+                  </Border>
+                  <ContentPresenter VerticalAlignment="Center" />
+                </DockPanel>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                  <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
+                  <Setter TargetName="Box" Property="Background" Value="{DynamicResource GkAccentBrush}" />
+                  <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource GkAccentBrush}" />
+                  <Setter TargetName="Back" Property="BorderBrush" Value="{DynamicResource GkAccentBrush}" />
+                </Trigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Back" Property="BorderBrush" Value="{DynamicResource GkAccentBrush}" />
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                  <Setter TargetName="Back" Property="BorderBrush" Value="{DynamicResource GkTextBrush}" />
+                  <Setter TargetName="Back" Property="BorderThickness" Value="4" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <Style x:Key="Card" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource GkCardBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource GkBorderBrush}" />
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Padding" Value="20" />
+        <Setter Property="Margin" Value="0,0,0,14" />
+      </Style>
+
+      <!-- Opens and closes details: the whole row is the button. -->
+      <Style x:Key="OpenButton" TargetType="ToggleButton">
+        <Setter Property="FontSize" Value="19" />
+        <Setter Property="MinHeight" Value="54" />
+        <Setter Property="Padding" Value="16,8" />
+        <Setter Property="Foreground" Value="{DynamicResource GkAccentBrush}" />
+        <Setter Property="Background" Value="{DynamicResource GkSelectedBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ToggleButton">
+              <Border x:Name="Back" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="3" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                <DockPanel>
+                  <TextBlock x:Name="Arrow" DockPanel.Dock="Left" Style="{StaticResource Glyph}" Text="&#xE70D;" FontSize="20" Margin="0,0,14,0" Foreground="{TemplateBinding Foreground}" />
+                  <ContentPresenter VerticalAlignment="Center" />
+                </DockPanel>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                  <Setter TargetName="Arrow" Property="Text" Value="&#xE70E;" />
+                </Trigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Back" Property="BorderBrush" Value="{DynamicResource GkAccentBrush}" />
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                  <Setter TargetName="Back" Property="BorderBrush" Value="{DynamicResource GkTextBrush}" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- How full a drive or the memory is. -->
+      <Style x:Key="FillBar" TargetType="ProgressBar">
+        <Setter Property="Height" Value="22" />
+        <Setter Property="Minimum" Value="0" />
+        <Setter Property="Maximum" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource GkAccentBrush}" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ProgressBar">
+              <Border BorderBrush="{DynamicResource GkBorderBrush}" BorderThickness="2" Background="{DynamicResource GkWindowBrush}" CornerRadius="6">
+                <Grid x:Name="PART_Track">
+                  <Border x:Name="PART_Indicator" HorizontalAlignment="Left" Background="{TemplateBinding Foreground}" CornerRadius="3" />
+                </Grid>
+              </Border>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+          <DataTrigger Binding="{Binding IsLow}" Value="True">
+            <Setter Property="Foreground" Value="{DynamicResource GkCriticalBrush}" />
+          </DataTrigger>
+        </Style.Triggers>
+      </Style>
+    </ResourceDictionary>
+  </Application.Resources>
+</Application>

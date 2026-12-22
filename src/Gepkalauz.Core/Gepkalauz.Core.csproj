@@ -1,0 +1,15 @@
+<!-- SPDX-FileCopyrightText: 2026 Gépkalauz contributors -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Gepkalauz.Core</RootNamespace>
+  </PropertyGroup>
+  <!-- No packages on purpose: everything is read through what Windows and .NET already contain. -->
+  <ItemGroup>
+    <!-- WithCulture=false: "Strings.en.json" is one embedded file, not an English satellite assembly. -->
+    <EmbeddedResource Include="Localization\Strings.*.json" WithCulture="false" LogicalName="Gepkalauz.Core.Localization.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Gepkalauz.Tests" />
+  </ItemGroup>
+</Project>

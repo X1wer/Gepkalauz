@@ -1,0 +1,10 @@
+<!-- SPDX-FileCopyrightText: 2026 Gépkalauz contributors -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- The Gépkalauz symbol: a monitor with a large "i" (information) on it, on a dark green square (72-unit grid).
+     tools/make_icon.ps1 renders the .ico and .png files from it. -->
+<DrawingGroup xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
+  <GeometryDrawing Brush="#FF175237" Geometry="M12,0 L60,0 A12,12 0 0 1 72,12 L72,60 A12,12 0 0 1 60,72 L12,72 A12,12 0 0 1 0,60 L0,12 A12,12 0 0 1 12,0 Z" />
+  <GeometryDrawing Brush="#FFFFFFFF" Geometry="M12,10 L60,10 A4,4 0 0 1 64,14 L64,46 A4,4 0 0 1 60,50 L12,50 A4,4 0 0 1 8,46 L8,14 A4,4 0 0 1 12,10 Z" />
+  <GeometryDrawing Brush="#FFFFFFFF" Geometry="M30,50 H42 V57 H52 V63 H20 V57 H30 Z" />
+  <GeometryDrawing Brush="#FFE07A00" Geometry="M36,14.5 A4.5,4.5 0 1 1 35.99,14.5 Z M31,26 H40.5 V40 H44 V45.5 H28.5 V40 H32.5 V31.5 H31 Z" />
+</DrawingGroup>

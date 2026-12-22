@@ -1,0 +1,34 @@
+<!-- SPDX-FileCopyrightText: 2026 Gépkalauz contributors -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>Gepkalauz</AssemblyName>
+    <RootNamespace>Gepkalauz.App</RootNamespace>
+    <AssemblyTitle>Gépkalauz</AssemblyTitle>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\Gepkalauz.ico</ApplicationIcon>
+    <!-- The Fluent theme (ThemeMode) is still marked experimental in WPF. -->
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <!-- One program file with everything in it: nothing else to install. -->
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Gepkalauz.Core\Gepkalauz.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\THIRD_PARTY_NOTICES.md" LogicalName="Gepkalauz.App.THIRD_PARTY_NOTICES.md" />
+    <EmbeddedResource Include="..\..\LICENSE" LogicalName="Gepkalauz.App.LICENSE" />
+    <Resource Include="Assets\Gepkalauz.png" />
+    <Page Remove="Assets\IconDrawing.xaml" />
+    <None Include="Assets\IconDrawing.xaml" />
+    <None Remove="Assets\Gepkalauz.ico" />
+    <Resource Include="Assets\Gepkalauz.ico" />
+  </ItemGroup>
+</Project>
