@@ -177,6 +177,8 @@ public sealed class UiTest(MainViewModel main, Window window)
         }
         await ShotPage("summary");
 
+        await CheckHeatAsync();
+
         // Every card opens.
         main.AllOpen = true;
         await Settle(400);
@@ -298,6 +300,39 @@ public sealed class UiTest(MainViewModel main, Window window)
         await ShotPage("english", 3);
         var hungarian = Texts.For("hu");
         Check(!main.Sections.SelectMany(s => s.Section.Groups).Any(g => g.Title == hungarian["Windows_Protection"]), "no Hungarian titles are left in English");
+    }
+
+    /// <summary>The temperatures move by themselves, and what the user is looking at stays in its place meanwhile.</summary>
+    private async Task CheckHeatAsync()
+    {
+        var card = Card(SectionKind.Health);
+        card.IsExpanded = true;
+        await Settle();
+        await ShotPage("heat", 4);
+        Page.ScrollToVerticalOffset(300);
+        await Settle(100);
+        var offset = Page.VerticalOffset;
+        var focused = Find<System.Windows.Controls.Primitives.ToggleButton>(window, b => ReferenceEquals(b.DataContext, card));
+        var changes = 0;
+        void Changed(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => changes++;
+        card.PropertyChanged += Changed;
+        var seen = new HashSet<string>();
+        for (var i = 0; i < 24; i++)
+        {
+            seen.Add(string.Join(", ", card.Headlines.Select(h => h.Main)));
+            await Task.Delay(500);
+        }
+        card.PropertyChanged -= Changed;
+        await Settle(100);
+        _report.Add($"     temperatures in 12 s: {string.Join(" | ", seen)}; the card was drawn again: {(changes > 0 ? "yes" : "no")}");
+        Check(card.IsExpanded && card.Groups.Count > 0 && Math.Abs(Page.VerticalOffset - offset) < 1, "the card stays open and in its place while the temperatures change");
+        Check(focused is not null && ReferenceEquals(focused, Find<System.Windows.Controls.Primitives.ToggleButton>(window, b => ReferenceEquals(b.DataContext, card))), "its button is still the same (the keyboard does not lose its place)");
+        foreach (var g in card.Groups)
+        {
+            _report.Add($"     {g.Title}: {string.Join("; ", g.Rows.Select(r => r.Label.Length == 0 ? r.Value : $"{r.Label}: {r.Value}"))}");
+        }
+        card.IsExpanded = false;
+        Page.ScrollToTop();
     }
 
     /// <summary>With this computer's real data: nothing personal is in what leaves the window.</summary>

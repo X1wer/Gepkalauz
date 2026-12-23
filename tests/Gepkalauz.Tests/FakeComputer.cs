@@ -88,6 +88,7 @@ internal sealed class FakeComputer : IWmi, IMachine
         ],
         ["BatteryStaticData"] = [],
         ["BatteryFullChargedCapacity"] = [],
+        ["BatteryCycleCount"] = [],
     };
 
     public List<string> Asked { get; } = [];
@@ -105,7 +106,14 @@ internal sealed class FakeComputer : IWmi, IMachine
         new("Z:", VolumeKind.Network, null, null, null, null, false),
     ];
 
-    public DiskWear? Wear { get; set; } = new(1, 3776, 30114874L * 512000, 900, 100, 0);
+    public DiskWear? Wear { get; set; } = new(1, 3776, 30114874L * 512000, 900, 100, 0) { Celsius = 51 };
+
+    public IReadOnlyList<GraphicsHeat> GraphicsHeat { get; set; } = [new("0:A077", "AMD Radeon RX 6900 XT", 34, 100)];
+
+    public Dictionary<int, int> DiskHeat { get; } = [];
+
+    /// <summary>How many times each disk was asked in the way used for disks without a health log.</summary>
+    public Dictionary<int, int> DiskHeatAsked { get; } = [];
 
     private static Dictionary<string, object?> Module(string slot) => new()
     {
@@ -183,7 +191,17 @@ internal sealed class FakeComputer : IWmi, IMachine
 
     public IReadOnlyList<VolumeItem> Volumes() => Drives;
 
-    public DiskWear? NvmeWear(int diskNumber) => diskNumber == 0 ? Wear : null;
+    public DiskWear? WearOfOthers { get; set; }
+
+    public DiskWear? NvmeWear(int diskNumber) => diskNumber == 0 ? Wear : WearOfOthers;
+
+    public int? DiskTemperature(int diskNumber)
+    {
+        DiskHeatAsked[diskNumber] = DiskHeatAsked.GetValueOrDefault(diskNumber) + 1;
+        return DiskHeat.TryGetValue(diskNumber, out var celsius) ? celsius : null;
+    }
+
+    public IReadOnlyList<GraphicsHeat> GraphicsTemperatures() => Refused.Contains("graphics") ? throw new EntryPointNotFoundException("refused") : GraphicsHeat;
 
     public IReadOnlyDictionary<string, AdapterAddresses> Addresses() => new Dictionary<string, AdapterAddresses>
     {
@@ -216,6 +234,7 @@ internal sealed class FakeComputer : IWmi, IMachine
         {
             loader.Read(reader)(data);
         }
+        data.Heat = new HeatWatch(this).Read(data.Storage!.Disks, Now);
         return data;
     }
 

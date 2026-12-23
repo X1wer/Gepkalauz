@@ -25,7 +25,11 @@ public partial class MainWindow : Window
     public static void SendToBottom(Window window) =>
         SetWindowPos(new WindowInteropHelper(window).Handle, HwndBottom, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); // NOSIZE | NOMOVE | NOACTIVATE
 
+    /// <summary>How often the temperatures are read.</summary>
+    public static readonly TimeSpan HeatPause = TimeSpan.FromSeconds(5);
+
     private readonly MainViewModel _vm;
+    private readonly DispatcherTimer _heatTimer = new() { Interval = HeatPause };
 
     public MainWindow(MainViewModel vm)
     {
@@ -38,6 +42,16 @@ public partial class MainWindow : Window
         vm.PropertyChanged += OnViewModelChanged;
         vm.FocusContent = () => Dispatcher.BeginInvoke(() => FocusFirst(PageHost), DispatcherPriority.Input);
         vm.Print = (sections, readAt) => PrintedReport.Print(sections, Loc.Instance.Texts, readAt);
+        _heatTimer.Tick += async (_, _) =>
+        {
+            // Nobody sees it while the window is minimized; the first reading belongs to the reading of everything.
+            if (WindowState != WindowState.Minimized && !_vm.IsReading)
+            {
+                await _vm.WatchHeatAsync();
+            }
+        };
+        _heatTimer.Start();
+        Closed += (_, _) => _heatTimer.Stop();
     }
 
     /// <summary>Small screens: never larger than the free part of the screen.</summary>

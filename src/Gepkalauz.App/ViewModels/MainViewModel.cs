@@ -172,6 +172,54 @@ public sealed class MainViewModel : ObservableObject
         }
         Timings[loader.Name] = clock.Elapsed.TotalSeconds;
         Rebuild(loader.Section);
+        if (loader.Section is SectionKind.Storage)
+        {
+            // Which disks have a temperature is known from now on.
+            await WatchHeatAsync();
+        }
+        if (loader.Section is SectionKind.Storage or SectionKind.Battery)
+        {
+            // Their wear is on the card of the temperatures too.
+            Rebuild(SectionKind.Health);
+        }
+    }
+
+    // ----- Temperatures -----
+
+    private readonly HeatWatch _heat = new(new Machine());
+    private bool _isWatching;
+    private string? _heatProblem;
+
+    /// <summary>
+    /// Reads the temperatures again and shows them when they have changed. The window calls it every few seconds; when
+    /// the last reading has not finished yet, it does nothing.
+    /// </summary>
+    public async Task WatchHeatAsync()
+    {
+        if (_isWatching)
+        {
+            return;
+        }
+        _isWatching = true;
+        try
+        {
+            var disks = _data.Storage?.Disks ?? [];
+            var heat = await Task.Run(() => _heat.Read(disks, DateTime.UtcNow));
+            if (_heat.Problem is { } problem && problem != _heatProblem)
+            {
+                _heatProblem = problem;
+                App.Log(problem);
+            }
+            if (_data.Heat is null || !_data.Heat.SequenceEqual(heat))
+            {
+                _data.Heat = heat;
+                Rebuild(SectionKind.Health);
+            }
+        }
+        finally
+        {
+            _isWatching = false;
+        }
     }
 
     private ReportBuilder Builder => new(Loc.Instance.Texts, _data, _readAt);

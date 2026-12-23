@@ -16,6 +16,7 @@ vision too.
 <p>
 <img src="docs/screenshots/01-osszefoglalo.png" width="400" alt="Summary in large letters">
 <img src="docs/screenshots/02-lemezek.png" width="400" alt="Disks and free space">
+<img src="docs/screenshots/03-homerseklet.png" width="400" alt="Temperatures in detail">
 </p>
 
 ## What does it show?
@@ -23,6 +24,7 @@ vision too.
 | Part | In front, in large letters | Opened |
 |---|---|---|
 | **Windows** | edition, version, virus protection, firewall | exact build, date of installation and last start, languages, power plan, .NET, protection; long lists: updates, services, scheduled tasks, important folders, environment variables |
+| **Temperature and lifespan** | temperature of the graphics card and the disks, life left in the SSD and the battery | lowest and highest value, limits of warmth, an estimate in years, data written so far, data errors, number of charges |
 | **Processor** | model, cores, threads, clock speed | caches, instruction sets, virtualization |
 | **Memory** | size, type, how much is in use | for each module: size, speed, maker, part number, slot; free slots, the most that fits |
 | **Graphics card and monitor** | model, own memory, resolution | driver, refresh rate, screen size, connection, year of manufacture |
@@ -33,7 +35,8 @@ vision too.
 
 - **Copy**, **Save** as a text file and **Print**: choose whether only the essentials, the details too, or the long
   lists too should be included.
-- **All details** opens every card at once. **Refresh** reads the data again.
+- **All details** opens every card at once. **Refresh** reads the data again. The temperatures are kept up to
+  date by themselves while the window can be seen.
 - Works with the keyboard: Tab between the buttons, Enter, Esc = back.
 
 ## Privacy
@@ -50,11 +53,17 @@ vision too.
 
 ## Good to know (limits)
 
-- **It does not show temperatures**: that would mostly need administrator rights and a separate driver.
+- **It does not show the temperature of the processor**: that would need administrator rights and a separate driver. The
+  temperature of the graphics card is shown when its driver tells it to Windows; that of the disks for NVMe SSDs and for
+  other disks that tell it (USB disks mostly do not).
+- "Warm" and "too hot" start at 70 and 80 °C for SSDs, at 50 and 60 °C for hard disks, and follow the card's own limit
+  for graphics cards. It warns only while the program is open.
+- The estimate of the lifespan is based on the use so far, with 8 hours a day. An SSD can fail for other reasons at any
+  time.
 - The data comes from Windows and the maker of the computer. What they do not tell is left out; a monitor or mainboard
   may give wrong or incomplete data about itself.
 - "Good" disk health means that Windows reports no fault. It is no substitute for a backup.
-- Wear and hours of use can be read from NVMe SSDs only.
+- Wear, life left and hours of use can be read from NVMe SSDs only.
 - A few names (such as the power plan and the time zone) are always in the language of Windows.
 
 ## Settings
@@ -91,7 +100,8 @@ names.
 - `src/Gepkalauz.Core` – the tested part that does not depend on the interface:
   - `Data/` – what is asked from Windows (WMI) and how it becomes data; `PrivacyGuard` looks at every query and refuses
     those asking for a serial number or key;
-  - `Native/` – what WMI does not tell: monitors, NVMe health, battery, firewall, power plan, TPM;
+    `HeatWatch` reads the temperatures again and again;
+  - `Native/` – what WMI does not tell: monitors, NVMe health, temperatures, battery, firewall, power plan, TPM;
   - `Report/` – plain cards from the data; `Sharing` is the only place that decides what may leave the window;
   - `Localization/`, `Settings/`, `Platform/` – texts (`Strings.hu.json`, `Strings.en.json`), settings, folders.
 - `src/Gepkalauz.App` – the WPF interface, printing and the window test (`UiTest.cs`).

@@ -221,6 +221,10 @@ public sealed class Machine : IMachine
 
     public DiskWear? NvmeWear(int diskNumber) => NvmeHealth.Read(diskNumber);
 
+    public int? DiskTemperature(int diskNumber) => DiskThermometer.Read(diskNumber);
+
+    public IReadOnlyList<GraphicsHeat> GraphicsTemperatures() => GraphicsThermometer.Read();
+
     public IReadOnlyDictionary<string, AdapterAddresses> Addresses()
     {
         var found = new Dictionary<string, AdapterAddresses>(StringComparer.OrdinalIgnoreCase);

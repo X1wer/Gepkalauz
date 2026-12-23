@@ -161,6 +161,7 @@ public class ReadingTests
         {
             loader.Read(reader)(data);
         }
+        data.Heat = new HeatWatch(computer).Read(data.Storage!.Disks, FakeComputer.Now);
         Assert.NotEmpty(reader.Problems);
         Assert.NotNull(data.Windows);
         Assert.Empty(data.Processor!.Items);
@@ -186,6 +187,7 @@ public class ReadingTests
         Assert.True(machine.Memory()!.Usable > 0);
         Assert.Contains(machine.Volumes(), v => v.IsSystem && v.Bytes > 0);
         Assert.NotEmpty(machine.CoresByClass());
+        Assert.All(machine.GraphicsTemperatures(), g => Assert.InRange(g.Celsius, 1, 150));
         var os = new Wmi().Query(@"root\cimv2", "Win32_OperatingSystem", ["Caption", "InstallDate"]).Single();
         Assert.Contains("Windows", os.Text("Caption"));
         Assert.NotNull(os.Date("InstallDate"));

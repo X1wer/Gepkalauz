@@ -25,13 +25,15 @@ internal static class NvmeHealth
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool DeviceIoControl(SafeFileHandle device, uint code, byte[] input, int inputSize, [Out] byte[] output, int outputSize, out int returned, IntPtr overlapped);
 
-    public static DiskWear? Read(int diskNumber)
+    /// <summary>Asks a disk about one of its properties; false when it does not answer.</summary>
+    internal static bool Ask(int diskNumber, byte[] request, byte[] answer, int needed)
     {
         using var disk = CreateFileW($@"\\.\PhysicalDrive{diskNumber}", 0, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
-        if (disk.IsInvalid)
-        {
-            return null;
-        }
+        return !disk.IsInvalid && DeviceIoControl(disk, QueryProperty, request, request.Length, answer, answer.Length, out var returned, IntPtr.Zero) && returned >= needed;
+    }
+
+    public static DiskWear? Read(int diskNumber)
+    {
         var request = new byte[Header + Protocol + LogSize];
         void Put(int offset, int value) => BinaryPrimitives.WriteInt32LittleEndian(request.AsSpan(offset), value);
         Put(0, 50); // StorageDeviceProtocolSpecificProperty
@@ -42,11 +44,7 @@ internal static class NvmeHealth
         Put(24, Protocol); // where the log starts
         Put(28, LogSize);
         var answer = new byte[request.Length];
-        if (!DeviceIoControl(disk, QueryProperty, request, request.Length, answer, answer.Length, out var returned, IntPtr.Zero) || returned < answer.Length)
-        {
-            return null;
-        }
-        return Parse(answer.AsSpan(Header + Protocol));
+        return Ask(diskNumber, request, answer, answer.Length) ? Parse(answer.AsSpan(Header + Protocol)) : null;
     }
 
     /// <summary>The fields used here, at their places in the NVMe specification's log page 02h.</summary>
@@ -64,6 +62,13 @@ internal static class NvmeHealth
         }
         var units = Count(log[48..]);
         var written = units > long.MaxValue / 512_000 ? long.MaxValue : units * 512_000;
-        return new DiskWear(log[5], Count(log[128..]), written, Count(log[112..]), log[3], log[0]);
+        // In kelvins; zero when the disk does not measure it.
+        var celsius = BinaryPrimitives.ReadUInt16LittleEndian(log[1..]) - 273;
+        return new DiskWear(log[5], Count(log[128..]), written, Count(log[112..]), log[3], log[0])
+        {
+            Celsius = celsius is >= 1 and <= 150 ? celsius : null,
+            MediaErrors = Count(log[160..]),
+            HotMinutes = (long)BinaryPrimitives.ReadUInt32LittleEndian(log[192..]) + BinaryPrimitives.ReadUInt32LittleEndian(log[196..]),
+        };
     }
 }

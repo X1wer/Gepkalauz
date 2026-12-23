@@ -64,6 +64,8 @@ public sealed class SectionGlyphConverter : IValueConverter
     {
         // A window with four panes.
         [SectionKind.Windows] = Parse("M5,5 H18.5 V18.5 H5 Z M21.5,5 H35 V18.5 H21.5 Z M5,21.5 H18.5 V35 H5 Z M21.5,21.5 H35 V35 H21.5 Z"),
+        // A thermometer with its scale.
+        [SectionKind.Health] = Parse("M12,8 A5,5 0 0 1 22,8 V22 A8,8 0 1 1 12,22 Z M17,13 V28 M28,8 H34 M28,14 H32 M28,20 H34"),
         // A chip with its legs.
         [SectionKind.Processor] = Parse("M9,9 H31 V31 H9 Z M15,15 H25 V25 H15 Z M14,3 V9 M20,3 V9 M26,3 V9 M14,31 V37 M20,31 V37 M26,31 V37 M3,14 H9 M3,20 H9 M3,26 H9 M31,14 H37 M31,20 H37 M31,26 H37"),
         // A memory module.

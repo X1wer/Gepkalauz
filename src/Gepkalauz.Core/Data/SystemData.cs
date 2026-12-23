@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 namespace Gepkalauz.Core.Data;
 
-public enum SectionKind { Windows, Processor, Memory, Graphics, Board, Storage, Sound, Network, Devices, Battery }
+public enum SectionKind { Windows, Processor, Memory, Graphics, Board, Storage, Sound, Network, Devices, Battery, Health }
 
 public sealed record AntivirusItem(string Name, bool IsOn, bool IsUpToDate);
 
@@ -133,7 +133,30 @@ public enum DiskKind { Unknown, Hdd, Ssd }
 public enum DiskHealth { Unknown, Good, Warning, Bad }
 
 /// <summary>From the health log of an NVMe disk (readable without administrator rights).</summary>
-public sealed record DiskWear(int UsedPercent, long PowerOnHours, long WrittenBytes, long PowerCycles, int SparePercent, int CriticalWarning);
+public sealed record DiskWear(int UsedPercent, long PowerOnHours, long WrittenBytes, long PowerCycles, int SparePercent, int CriticalWarning)
+{
+    /// <summary>The bit of <see cref="CriticalWarning"/> that is about heat; the others are about the state of the disk.</summary>
+    public const int TooHot = 2;
+
+    public int? Celsius { get; init; }
+
+    /// <summary>How many times the disk could not give back or keep data.</summary>
+    public long MediaErrors { get; init; }
+
+    /// <summary>Minutes spent too hot in the whole life of the disk.</summary>
+    public long HotMinutes { get; init; }
+
+    public bool HasWarning => (CriticalWarning & ~TooHot) != 0;
+
+    /// <summary>The planned life still left, in percent. The disk may count above 100 when it lives longer than planned.</summary>
+    public int LeftPercent => Math.Clamp(100 - UsedPercent, 0, 100);
+
+    /// <summary>
+    /// Years left at the pace so far, with 8 hours of use a day; null while there is too little to judge by. The disk
+    /// counts whole percents only, so the wear is taken one percent higher: rather too few years than too many.
+    /// </summary>
+    public double? YearsLeft => PowerOnHours < 500 ? null : PowerOnHours * (double)LeftPercent / (UsedPercent + 1) / (8 * 365.25);
+}
 
 public sealed record PartitionItem(string? Letter, long Bytes, string? TypeGuid);
 
@@ -196,7 +219,14 @@ public sealed record DevicesData
 }
 
 /// <summary><see cref="Present"/> is false on a computer without a battery.</summary>
-public sealed record BatteryData(bool Present, int? Percent, bool? PluggedIn, long? DesignedMwh, long? FullMwh, int? MinutesLeft);
+public sealed record BatteryData(bool Present, int? Percent, bool? PluggedIn, long? DesignedMwh, long? FullMwh, int? MinutesLeft)
+{
+    /// <summary>How many times it has been charged; null when the battery does not tell.</summary>
+    public int? Cycles { get; init; }
+
+    /// <summary>The part of the original capacity that is left, in percent.</summary>
+    public int? HealthPercent => this is { DesignedMwh: > 0, FullMwh: > 0 } ? (int)Math.Min(100, Math.Round(100.0 * FullMwh.Value / DesignedMwh.Value)) : null;
+}
 
 /// <summary>Everything read about the computer. A part that is null has not arrived yet (or could not be read).</summary>
 public sealed class SystemData
@@ -214,6 +244,9 @@ public sealed class SystemData
     public NetworkData? Network { get; set; }
     public DevicesData? Devices { get; set; }
     public BatteryData? Battery { get; set; }
+
+    /// <summary>The temperatures now; read again every few seconds.</summary>
+    public IReadOnlyList<Thermometer>? Heat { get; set; }
 
     /// <summary>Sections whose main part could not be read (an error, or Windows did not answer in time).</summary>
     public HashSet<SectionKind> Failed { get; } = [];

@@ -10,7 +10,7 @@ public sealed class ReportBuilder(Texts t, SystemData data, DateTime now)
 {
     public static readonly IReadOnlyList<SectionKind> Order =
     [
-        SectionKind.Windows, SectionKind.Processor, SectionKind.Memory, SectionKind.Graphics, SectionKind.Storage, SectionKind.Board,
+        SectionKind.Windows, SectionKind.Health, SectionKind.Processor, SectionKind.Memory, SectionKind.Graphics, SectionKind.Storage, SectionKind.Board,
         SectionKind.Battery, SectionKind.Sound, SectionKind.Network, SectionKind.Devices,
     ];
 
@@ -50,6 +50,7 @@ public sealed class ReportBuilder(Texts t, SystemData data, DateTime now)
     public InfoSection? Section(SectionKind kind) => kind switch
     {
         SectionKind.Windows => data.Windows is { } w ? Windows(w) : Loading(kind),
+        SectionKind.Health => data.Heat is { } h ? Health(h) : Loading(kind),
         SectionKind.Processor => data.Processor is { } p ? Processor(p) : Loading(kind),
         SectionKind.Memory => data.Memory is { } m ? Memory(m) : Loading(kind),
         SectionKind.Graphics => data.Graphics is { } g ? Graphics(g) : Loading(kind),
@@ -182,6 +183,7 @@ public sealed class ReportBuilder(Texts t, SystemData data, DateTime now)
             rows.Add(t.F("Processor_Cache", 3), i.Level3Kb is { } l3 ? Units.Cache(l3, t.Culture) : null);
             rows.Add(t["Processor_Virtualization"], i.Virtualization is { } v ? t.OnOff(v) : null);
             rows.Add(t["Processor_Instructions"], string.Join(", ", p.InstructionSets));
+            rows.Add(t["Heat_Temperature"], t["Heat_ProcessorWhy"]);
             return new InfoGroup(p.Items.Count > 1 ? t.F("Processor_Numbered", n + 1) : TitleOf(SectionKind.Processor), rows);
         }).ToArray();
         return New(SectionKind.Processor) with
@@ -334,23 +336,17 @@ public sealed class ReportBuilder(Texts t, SystemData data, DateTime now)
     internal static bool IsLow(VolumeItem v) =>
         v is { Bytes: > 20L << 30, Free: { } free } && (free < 10L << 30 || free < v.Bytes / 10 && free < 100L << 30);
 
-    private InfoSection Storage(StorageData s)
+    private List<StatusLine> DiskTroubles(IReadOnlyList<DiskItem> disks)
     {
-        var headlines = s.Disks.Select(d => new Headline($"{Units.DiskSize(d.Bytes, t.Culture)} {DiskKindName(d)}", d.Name)).ToList();
-        if (headlines.Count == 0)
-        {
-            headlines.Add(Unreadable);
-        }
-
         var statuses = new List<StatusLine>();
-        foreach (var d in s.Disks)
+        foreach (var d in disks)
         {
             var name = d.Name ?? t["Common_Unknown"];
             if (d.Health == DiskHealth.Bad)
             {
                 statuses.Add(new(StatusLevel.Bad, t.F("Disk_StatusBad", name)));
             }
-            else if (d.Health == DiskHealth.Warning || d.Wear is { CriticalWarning: not 0 })
+            else if (d.Health == DiskHealth.Warning || d.Wear is { HasWarning: true })
             {
                 statuses.Add(new(StatusLevel.Warning, t.F("Disk_StatusWarning", name)));
             }
@@ -359,6 +355,105 @@ public sealed class ReportBuilder(Texts t, SystemData data, DateTime now)
                 statuses.Add(new(StatusLevel.Warning, t.F("Disk_StatusWorn", name, d.Wear.UsedPercent)));
             }
         }
+        return statuses;
+    }
+
+    private static string Degrees(int celsius) => $"{celsius} °C";
+
+    private string HeatName(Thermometer m) => m.Disk is null ? t["Heat_Graphics"] : m.DiskKind switch { DiskKind.Ssd => "SSD", DiskKind.Hdd => t["Heat_Hdd"], _ => t["Heat_Disk"] };
+
+    /// <summary>The temperatures and how much life the parts that wear out still have.</summary>
+    private InfoSection Health(IReadOnlyList<Thermometer> heat)
+    {
+        var disks = data.Storage?.Disks ?? [];
+        var worn = disks.Where(d => d.Wear is not null).ToList();
+        var battery = data.Battery is { Present: true } b ? b : null;
+
+        var headlines = heat.Select(m => new Headline(t.F("Heat_Line", HeatName(m), Degrees(m.Celsius)), m.Name)).ToList();
+        if (headlines.Count == 0)
+        {
+            headlines.Add(new Headline(t["Heat_None"]));
+        }
+
+        var statuses = heat.Where(m => m.Level != HeatLevel.Good).OrderByDescending(m => m.Level)
+            .Select(m => new StatusLine(m.Level == HeatLevel.Hot ? StatusLevel.Bad : StatusLevel.Warning, t.F(m.Level == HeatLevel.Hot ? "Heat_StatusHot" : "Heat_StatusWarm", m.Name ?? HeatName(m)))).ToList();
+        if (heat.Count > 0 && statuses.Count == 0)
+        {
+            statuses.Add(new(StatusLevel.Good, t[heat.Count == 1 ? "Heat_StatusGoodOne" : "Heat_StatusGood"]));
+        }
+        var troubles = DiskTroubles(disks);
+        statuses.AddRange(troubles);
+        if (troubles.Count == 0 && worn.Count > 0)
+        {
+            statuses.Add(new(StatusLevel.Good, t["Life_StatusGood"]));
+        }
+        if (battery?.HealthPercent is < WornBattery and var low)
+        {
+            statuses.Add(new(StatusLevel.Warning, t.F("Battery_Worn", low)));
+        }
+
+        // With one such disk its model is already in the line above.
+        var bars = worn.Select(d => new UsageBar(worn.Count == 1 ? t["Life_BarTitle"] : t.F("Life_BarTitleOf", d.Name ?? DiskKindName(d)), t.F("Life_BarText", d.Wear!.LeftPercent), d.Wear.LeftPercent / 100.0, d.Wear.LeftPercent <= 10)).ToList();
+        if (battery?.HealthPercent is { } left)
+        {
+            bars.Add(new UsageBar(t["Life_BatteryBarTitle"], t.F("Life_BatteryBarText", left), left / 100.0, left < WornBattery));
+        }
+
+        var groups = new List<InfoGroup?>();
+        foreach (var m in heat)
+        {
+            var rows = new Rows();
+            rows.Add(t["Heat_Now"], t.F("Heat_NowValue", Degrees(m.Celsius), t[m.Level switch { HeatLevel.Hot => "Heat_Hot", HeatLevel.Warm => "Heat_Warm", _ => "Heat_Good" }]));
+            rows.Add(t["Heat_Lowest"], Degrees(m.Lowest));
+            rows.Add(t["Heat_Highest"], Degrees(m.Highest));
+            rows.Add(t["Heat_WarmFrom"], Degrees(m.WarmFrom));
+            rows.Add(t["Heat_HotFrom"], Degrees(m.HotFrom));
+            if (disks.FirstOrDefault(d => m.Disk is not null && d.Number == m.Disk)?.Wear is { } log)
+            {
+                rows.Add(t["Heat_HotTime"], log.HotMinutes == 0 ? t["Heat_Never"] : Duration(TimeSpan.FromMinutes(log.HotMinutes)));
+            }
+            groups.Add(new InfoGroup(t.F("Heat_Title", m.Name ?? HeatName(m)), rows));
+        }
+        groups.Add(new InfoGroup(t.F("Heat_Title", TitleOf(SectionKind.Processor)), [new InfoRow("", t["Heat_ProcessorWhy"])]));
+        foreach (var d in worn)
+        {
+            var w = d.Wear!;
+            var rows = new Rows();
+            rows.Add(t["Life_Left"], $"{w.LeftPercent}%");
+            rows.Add(t["Life_Years"], w switch
+            {
+                { LeftPercent: 0 } => t["Life_Over"],
+                { YearsLeft: null } => t["Life_TooEarly"],
+                { YearsLeft: >= 20 } => t["Life_Many"],
+                { YearsLeft: < 1 } => t["Life_Under1"],
+                { YearsLeft: { } years } => t.F("Life_YearsValue", (int)years),
+            });
+            rows.Add(t["Disk_Written"], Units.DiskSize(w.WrittenBytes, t.Culture));
+            rows.Add(t["Disk_Hours"], t.F("Disk_HoursValue", w.PowerOnHours));
+            rows.Add(t["Life_Spare"], $"{w.SparePercent}%");
+            rows.Add(t["Life_Errors"], w.MediaErrors.ToString("N0", t.Culture));
+            groups.Add(new InfoGroup(t.F("Life_Title", d.Name ?? DiskKindName(d)), rows) { Note = t["Life_Note"] });
+        }
+        groups.Add(new InfoGroup(t["Life_Others"], disks.Where(d => d.Wear is null).Select(d => new InfoRow(d.Name ?? DiskKindName(d), t.F("Life_OthersValue", t["Health_" + d.Health]))).ToList()) { Note = t["Life_OthersNote"] });
+        if (battery is not null)
+        {
+            var rows = new Rows();
+            rows.Add(t["Battery_Health"], battery.HealthPercent is { } h ? $"{h}%" : t["Common_Unknown"]);
+            rows.Add(t["Battery_Cycles"], battery.Cycles?.ToString("N0", t.Culture));
+            groups.Add(new InfoGroup(t.F("Life_Title", TitleOf(SectionKind.Battery)), rows));
+        }
+        return New(SectionKind.Health) with { Headlines = headlines, Statuses = statuses, Bars = bars, Groups = Groups([.. groups]) };
+    }
+
+    private InfoSection Storage(StorageData s)
+    {
+        var headlines = s.Disks.Select(d => new Headline($"{Units.DiskSize(d.Bytes, t.Culture)} {DiskKindName(d)}", d.Name)).ToList();
+        if (headlines.Count == 0)
+        {
+            headlines.Add(Unreadable);
+        }
+
+        var statuses = DiskTroubles(s.Disks);
         if (statuses.Count == 0 && s.Disks.Count > 0 && s.Disks.All(d => d.Health == DiskHealth.Good))
         {
             statuses.Add(new(StatusLevel.Good, t[s.Disks.Count == 1 ? "Disk_StatusGoodOne" : "Disk_StatusGood"]));
@@ -515,9 +610,12 @@ public sealed class ReportBuilder(Texts t, SystemData data, DateTime now)
 
     private string ClassName(string pnpClass) => pnpClass.Length == 0 ? t["Common_Other"] : pnpClass;
 
+    /// <summary>Under this part of the original capacity (percent) a battery counts as worn.</summary>
+    private const int WornBattery = 60;
+
     private InfoSection Battery(BatteryData b)
     {
-        int? health = b is { DesignedMwh: > 0, FullMwh: > 0 } ? (int)Math.Min(100, Math.Round(100.0 * b.FullMwh.Value / b.DesignedMwh.Value)) : null;
+        var health = b.HealthPercent;
         var rows = new Rows();
         rows.Add(t["Battery_Charge"], b.Percent is { } p ? $"{p}%" : null);
         rows.Add(t["Battery_Power"], b.PluggedIn is { } plugged ? t[plugged ? "Battery_PluggedIn" : "Battery_OnBattery"] : null);
@@ -525,13 +623,14 @@ public sealed class ReportBuilder(Texts t, SystemData data, DateTime now)
         rows.Add(t["Battery_Designed"], b.DesignedMwh is { } designed ? (designed / 1000.0).ToString("0.0", t.Culture) + " Wh" : null);
         rows.Add(t["Battery_Full"], b.FullMwh is { } full ? (full / 1000.0).ToString("0.0", t.Culture) + " Wh" : null);
         rows.Add(t["Battery_Health"], health is { } h ? $"{h}%" : null);
+        rows.Add(t["Battery_Cycles"], b.Cycles?.ToString("N0", t.Culture));
         return New(SectionKind.Battery) with
         {
             Headlines = [new Headline(b.Percent is { } now ? t.F("Battery_Line", now) : t["Common_Unknown"], b.PluggedIn is { } on ? t[on ? "Battery_PluggedIn" : "Battery_OnBattery"] : null)],
             Statuses = health switch
             {
                 null => [],
-                < 60 => [new(StatusLevel.Warning, t.F("Battery_Worn", health))],
+                < WornBattery => [new(StatusLevel.Warning, t.F("Battery_Worn", health))],
                 _ => [new(StatusLevel.Good, t.F("Battery_Good", health))],
             },
             Groups = Groups(new InfoGroup(TitleOf(SectionKind.Battery), rows)),

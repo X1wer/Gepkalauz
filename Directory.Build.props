@@ -3,7 +3,7 @@
 <Project>
   <PropertyGroup>
     <!-- The single source of the app version (the release script reads it from here). -->
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Product>Gépkalauz</Product>
     <Company>Gépkalauz contributors</Company>
     <Copyright>Copyright 2026 Gépkalauz contributors. GPL-3.0-or-later.</Copyright>

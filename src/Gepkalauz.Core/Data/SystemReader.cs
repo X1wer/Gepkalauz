@@ -406,6 +406,7 @@ public sealed class SystemReader
         }
         var designed = Query(@"root\wmi", "BatteryStaticData", ["DesignedCapacity"]).Sum(b => b.Number("DesignedCapacity") ?? 0);
         var full = Query(@"root\wmi", "BatteryFullChargedCapacity", ["FullChargedCapacity"]).Sum(b => b.Number("FullChargedCapacity") ?? 0);
-        return battery with { DesignedMwh = designed > 0 ? designed : null, FullMwh = full > 0 ? full : null };
+        var cycles = Query(@"root\wmi", "BatteryCycleCount", ["CycleCount"]).Select(b => Int(b.Number("CycleCount"))).Max();
+        return battery with { DesignedMwh = designed > 0 ? designed : null, FullMwh = full > 0 ? full : null, Cycles = cycles };
     }
 }

@@ -15,6 +15,7 @@ hang, hálózat, nyomtató és a Windows, érthető szavakkal, nagy betűkkel. E
 <p>
 <img src="docs/screenshots/01-osszefoglalo.png" width="400" alt="Összefoglaló nagy betűkkel">
 <img src="docs/screenshots/02-lemezek.png" width="400" alt="Lemezek és szabad hely">
+<img src="docs/screenshots/03-homerseklet.png" width="400" alt="Hőmérsékletek részletesen">
 </p>
 
 ## Mit mutat?
@@ -22,6 +23,7 @@ hang, hálózat, nyomtató és a Windows, érthető szavakkal, nagy betűkkel. E
 | Rész | Elöl, nagy betűkkel | Lenyitva |
 |---|---|---|
 | **Windows** | kiadás, változat, vírusvédelem, tűzfal | pontos verzió, telepítés és utolsó indítás ideje, nyelvek, energiaséma, .NET, védelem; hosszú listák: frissítések, szolgáltatások, ütemezett feladatok, fontos mappák, környezeti változók |
+| **Hőmérséklet és élettartam** | a videokártya és a lemezek hőfoka, az SSD és az akkumulátor hátralévő élettartama | legalacsonyabb és legmagasabb érték, melegedési határok, becslés évekre, eddig ráírt adat, adathibák, töltések száma |
 | **Processzor** | típus, magok, szálak, órajel | gyorsítótárak, utasításkészletek, virtualizáció |
 | **Memória** | méret, fajta, mennyi van használatban | modulonként: méret, sebesség, gyártó, típusszám, hely; üres helyek, legfeljebb mennyi tehető bele |
 | **Videokártya és monitor** | típus, saját memória, felbontás | meghajtóprogram, képfrissítés, képátló, csatlakozás, gyártási év |
@@ -32,7 +34,8 @@ hang, hálózat, nyomtató és a Windows, érthető szavakkal, nagy betűkkel. E
 
 - **Másolás**, **Mentés** szövegfájlba és **Nyomtatás**: választható, hogy csak a lényeg, a részletek is, vagy a hosszú
   listák is benne legyenek.
-- **Minden részlet**: egy gombbal minden kártya lenyílik. **Frissítés**: újraolvassa az adatokat.
+- **Minden részlet**: egy gombbal minden kártya lenyílik. **Frissítés**: újraolvassa az adatokat. A hőmérsékletek
+  maguktól is frissülnek, amíg az ablak látszik.
 - Billentyűzettel is kezelhető: Tab a gombok között, Enter, Esc = vissza.
 
 ## Adatvédelem
@@ -49,11 +52,16 @@ hang, hálózat, nyomtató és a Windows, érthető szavakkal, nagy betűkkel. E
 
 ## Amit érdemes tudni (korlátok)
 
-- **Hőmérsékletet nem mutat**: ahhoz többnyire rendszergazdai jog és külön illesztőprogram kellene.
+- **A processzor hőmérsékletét nem mutatja**: ahhoz rendszergazdai jog és külön illesztőprogram kellene. A
+  videokártyáét akkor látja, ha a meghajtóprogramja megadja a Windowsnak; a lemezekét NVMe SSD-ről, és amelyik másik
+  lemez elárulja (USB-s lemez többnyire nem).
+- A „meleg” és a „túl meleg” határa SSD-nél 70 és 80 °C, merevlemeznél 50 és 60 °C, videokártyánál a kártya saját
+  határához igazodik. Csak akkor figyelmeztet, amikor a program nyitva van.
+- Az élettartambecslés az eddigi használatból számol, napi 8 órával. Az SSD más okból bármikor elromolhat.
 - Az adatok a Windowstól és a gép gyártójától származnak. Amit azok nem árulnak el, az kimarad; előfordul, hogy egy
   monitor vagy alaplap hibás vagy hiányos adatot ad magáról.
 - A „jó” lemezállapot azt jelenti, hogy a Windows nem jelez hibát. Nem helyettesíti a biztonsági mentést.
-- Az elhasználódást és a bekapcsolási időt csak NVMe SSD-ről tudja kiolvasni.
+- Az elhasználódást, a hátralévő élettartamot és a bekapcsolási időt csak NVMe SSD-ről tudja kiolvasni.
 - Néhány név (például az energiaséma és az időzóna) mindig a Windows nyelvén jelenik meg.
 
 ## Beállítások
@@ -91,7 +99,8 @@ személyes nevek is látszhatnak.
 - `src/Gepkalauz.Core` – a felülettől független, tesztelt rész:
   - `Data/` – mit kérdez a Windowstól (WMI), és hogyan lesz belőle adat; a `PrivacyGuard` minden lekérdezést megnéz, és
     a sorozatszámot vagy kulcsot kérőt elutasítja;
-  - `Native/` – ami WMI-ből nem jön ki: monitorok, NVMe-állapot, akkumulátor, tűzfal, energiaséma, TPM;
+    a `HeatWatch` olvassa újra meg újra a hőmérsékleteket;
+  - `Native/` – ami WMI-ből nem jön ki: monitorok, NVMe-állapot, hőmérsékletek, akkumulátor, tűzfal, energiaséma, TPM;
   - `Report/` – az adatokból érthető kártyák; a `Sharing` az egyetlen hely, ahol eldől, mi kerülhet ki az ablakból;
   - `Localization/`, `Settings/`, `Platform/` – szövegek (`Strings.hu.json`, `Strings.en.json`), beállítások, mappák.
 - `src/Gepkalauz.App` – a WPF-felület, a nyomtatás és az ablakos próba (`UiTest.cs`).

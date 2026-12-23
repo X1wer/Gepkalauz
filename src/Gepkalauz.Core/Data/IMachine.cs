@@ -31,6 +31,12 @@ public interface IMachine
 
     DiskWear? NvmeWear(int diskNumber);
 
+    /// <summary>The temperature of a disk in °C, for disks without an NVMe health log; null when it does not tell.</summary>
+    int? DiskTemperature(int diskNumber);
+
+    /// <summary>The graphics cards that tell their temperature.</summary>
+    IReadOnlyList<GraphicsHeat> GraphicsTemperatures();
+
     /// <summary>Addresses of the network adapters by their identifier in Windows ("{…}").</summary>
     IReadOnlyDictionary<string, AdapterAddresses> Addresses();
 
